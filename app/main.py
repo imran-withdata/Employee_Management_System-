@@ -12,5 +12,12 @@ from app.routers.health import router as health_router
 # Added a health router with the /api/v1 prefix
 app.include_router(health_router, prefix = "/api/v1")
 
+# .................connect routers/auth.py..........
+from app.routers.auth import router as auth_router
+app.include_router(auth_router,prefix="/api/v1")
 
 
+"""
+Verification
+uvicorn app.main:app --reload
+"""
