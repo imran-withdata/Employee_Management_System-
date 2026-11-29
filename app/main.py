@@ -17,6 +17,9 @@ from app.routers.auth import router as auth_router
 app.include_router(auth_router,prefix="/api/v1")
 
 
+# .................connect routers/employee.py..........
+from app.routers.employee import router as employee_router
+app.include_router(employee_router,prefix="/api/v1")
 """
 Verification
 uvicorn app.main:app --reload

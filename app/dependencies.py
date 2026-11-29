@@ -41,3 +41,15 @@ def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(
 
     return employee
 
+
+
+
+
+
+def get_current_hr(current_user: Employee = Depends(get_current_user)) -> Employee:
+    if current_user.role != "HR_ADMIN":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not enough permissions",
+        )
+    return current_user
