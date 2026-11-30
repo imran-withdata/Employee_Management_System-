@@ -1,6 +1,7 @@
 from app.models.department import Department
 from app.models.employee import Employee
 
+from app.models.revoked_tokens import RevokedToken
 __all__ = ["Department", "Employee"]
 
 """
