@@ -23,4 +23,22 @@ class EmployeeCreate(BaseModel):
     role: Literal["HR_ADMIN", "MANAGER","EMPLOYEE"]
     department_id: int | None = None
     manager_id: int | None = None
-    
+
+
+
+#......................PATCH /employees/{id}.............
+
+from pydantic import BaseModel, EmailStr
+
+RoleType = Literal["HR_ADMIN", "MANAGER", "EMPLOYEE"]
+
+class EmployeeUpdate(BaseModel):
+    full_name: str | None = None
+    email: EmailStr | None = None
+    role: RoleType | None = None
+    department_id: int | None = None
+
+# .....................For PATCH /employees/{id}/manager.........
+from pydantic import BaseModel, Field
+class ManagerAssign(BaseModel):
+    manager_id: int = Field(..., gt=0)

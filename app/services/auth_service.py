@@ -22,3 +22,35 @@ def authenticate_user(db: Session, email: str, password: str) -> Employee | None
 
 
 
+
+from datetime import datetime
+
+from app.models.revoked_tokens import RevokedToken
+
+# ................. for logout..............
+def revoke_token(db: Session, jti: str, expires_at: datetime) -> None:
+    # If the `jti` is not already in the `revoked_tokens` list, it adds a new record and commits.
+    existing = (
+        db.query(RevokedToken)
+        .filter(RevokedToken.jti == jti)
+        .first()
+    )
+    if existing is None:
+        revoked = RevokedToken(
+            jti=jti,
+            expires_at=expires_at,
+        )
+        db.add(revoked)
+        db.commit()
+
+
+def is_token_revoked(db: Session, jti: str) -> bool:
+    # Returns True if present in the list, otherwise False.
+    existing = (
+        db.query(RevokedToken)
+        .filter(RevokedToken.jti == jti)
+        .first()
+    )
+    return existing is not None
+
+

@@ -47,3 +47,109 @@ def get_employees(
 ) -> list[Employee]:
     return list_employees(db, current_user, skip=skip, limit=limit)
 
+
+# ...........................For GET /employees/{id}...........
+
+from app.dependencies import get_current_user
+from app.schemas.employee import EmployeeResponse
+from app.services.employee_service import get_employee_for_user, list_employees
+
+
+@router.get("/{employee_id}", response_model=EmployeeResponse)
+def read_employee(
+    employee_id: int,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+) -> Employee:
+    employee = get_employee_for_user(db, current_user, employee_id)
+    if employee is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Employee not found",
+        )
+    return employee
+
+
+
+# ......................For PATCH /employees/{id}..........Update data Indivesually
+from app.schemas.employee import EmployeeResponse, EmployeeUpdate
+from app.services.employee_service import (
+    DepartmentNotFound,
+    EmailAlreadyExists,
+    PermissionDenied,
+    update_employee,
+)
+
+@router.put("/{employee_id}", response_model=EmployeeResponse)
+def patch_employee(
+    employee_id: int,
+    payload: EmployeeUpdate,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+) -> Employee:
+    try:
+        employee = update_employee(db, current_user, employee_id, payload)
+    except PermissionDenied as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=str(exc) or "Not enough permissions",
+        )
+    except EmailAlreadyExists as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc) or "Email already registered",
+        )
+    except DepartmentNotFound as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc) or "Department not found",
+        )
+
+    if employee is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Employee not found",
+        )
+
+    return employee
+
+
+
+
+
+#  ....................For PATCH /employees/{id}/manager...............
+from app.schemas.employee import EmployeeResponse, ManagerAssign
+from app.services.employee_service import (
+    InvalidManagerAssignment,
+    ManagerNotFound,
+    change_manager,
+)
+
+
+@router.patch("/{employee_id}/manager",response_model=EmployeeResponse,)
+def patch_employee_manager(employee_id: int,payload: ManagerAssign,db: Session = Depends(get_db),current_hr: Employee = Depends(get_current_hr),) -> EmployeeResponse:
+    try:
+        updated_employee = change_manager(
+            db=db,
+            actor=current_hr,
+            employee_id=employee_id,
+            new_manager_id=payload.manager_id,
+        )
+    except ManagerNotFound as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc) or "Manager not found",
+        ) from exc
+    except InvalidManagerAssignment as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc) or "Invalid manager assignment",
+        ) from exc
+
+    if updated_employee is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Employee not found",
+        )
+
+    return updated_employee

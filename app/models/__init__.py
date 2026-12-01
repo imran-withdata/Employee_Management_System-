@@ -2,7 +2,9 @@ from app.models.department import Department
 from app.models.employee import Employee
 
 from app.models.revoked_tokens import RevokedToken
-__all__ = ["Department", "Employee"]
+
+from app.models.audit_event import AuditEvent  
+__all__ = ["Department", "Employee", "RevokedToken", "AuditEvent"]
 
 """
 # Check command

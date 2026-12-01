@@ -1,46 +1,52 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-import jwt
+from jose import JWTError, jwt
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
 from app.models import Employee
-from app.security import decode_access_token
+from app.services.auth_service import is_token_revoked
 
-bearer_scheme = HTTPBearer(auto_error=False)
+security = HTTPBearer()
 
 
-def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),db: Session = Depends(get_db),) -> Employee:
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db),
+) -> Employee:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
     )
 
-    if credentials is None or  not credentials.credentials:
-        raise credentials_exception
-    
-    token= credentials.credentials
-
+    token = credentials.credentials
     try:
-        payload = decode_access_token(token)
-    except jwt.InvalidTokenError:
+        payload = jwt.decode(
+            token,
+            settings.jwt_secret_key,
+            algorithms=[settings.jwt_algorithm],
+        )
+    except JWTError:
         raise credentials_exception
 
-    sub = payload.get("sub")
-    if sub is None:
+    jti = payload.get("jti")
+    if not jti:
         raise credentials_exception
 
-    try:
-        user_id = int(sub)
-    except (ValueError, TypeError):
+    if is_token_revoked(db, jti):
         raise credentials_exception
 
-    employee = db.query(Employee).filter(Employee.id == user_id).first()
-    if employee is None or not employee.is_active:
+    user_id = payload.get("sub")
+    if user_id is None:
         raise credentials_exception
 
-    return employee
+    user = db.query(Employee).filter(Employee.id == int(user_id)).first()
+    if user is None or not user.is_active:
+        raise credentials_exception
 
+    return user
 
 
 
@@ -53,3 +59,5 @@ def get_current_hr(current_user: Employee = Depends(get_current_user)) -> Employ
             detail="Not enough permissions",
         )
     return current_user
+
+

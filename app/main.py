@@ -18,8 +18,20 @@ app.include_router(auth_router,prefix="/api/v1")
 
 
 # .................connect routers/employee.py..........
-from app.routers.employee import router as employee_router
-app.include_router(employee_router,prefix="/api/v1")
+from app.routers.employee import router as employees_router
+app.include_router(employees_router,prefix="/api/v1")
+
+# .................connect routers/departmrnts.py..........
+from app.routers import departments
+app.include_router(departments.router, prefix="/api/v1")
+
+# ...................connect routers/organization.py
+from app.routers import organization
+app.include_router(organization.router, prefix="/api/v1")
+
+# ...................connect routers/managers.py
+from app.routers import managers
+app.include_router(managers.router, prefix="/api/v1")
 """
 Verification
 uvicorn app.main:app --reload
