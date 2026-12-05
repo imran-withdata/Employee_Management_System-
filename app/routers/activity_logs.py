@@ -47,10 +47,7 @@ from app.services.activity_log_service import (
     list_my_logs,
     submit_log,
 )
-@router.get(
-    "/mine",
-    response_model=list[ActivityLogResponse],
-)
+@router.get("/mine",response_model=list[ActivityLogResponse],)
 def get_my_activity_logs(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),
@@ -86,16 +83,9 @@ from app.services.activity_log_service import (
 )
 from app.services.organization_service import PermissionDenied
 
-router = APIRouter(
-    prefix="/activity-logs",
-    tags=["Activity logs"],
-)
 
+@router.get("/team",response_model=list[TeamLogItem],)
 
-@router.get(
-    "/team",
-    response_model=list[TeamLogItem],
-)
 def get_team_activity_logs(
     log_date: date | None = Query(default=None),
     skip: int = Query(default=0, ge=0),
