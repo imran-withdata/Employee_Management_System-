@@ -10,10 +10,18 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
 
+# ..................Fro POST /activity-logs.........
+    APP_TIMEZONE: str = "Asia/Dhaka"
+    ACTIVITY_LOG_CUTOFF_HOUR: int = 22
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 # A global instance is created that can be imported throughout the entire project
 settings = Settings()
+
+
+
+
 
 
 
