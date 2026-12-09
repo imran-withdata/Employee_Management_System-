@@ -6,7 +6,9 @@ from app.models.revoked_tokens import RevokedToken
 from app.models.audit_event import AuditEvent  
 
 from app.models.activity_log import ActivityLog
-__all__ = ["Department", "Employee", "RevokedToken", "AuditEvent","ActivityLog"]
+
+from app.models.refresh_token import RefreshToken  
+__all__ = ["Department", "Employee", "RevokedToken", "AuditEvent","ActivityLog","RefreshToken"]
 
 """
 # Check command

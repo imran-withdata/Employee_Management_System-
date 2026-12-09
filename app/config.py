@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 # ..................Fro POST /activity-logs.........
     APP_TIMEZONE: str = "Asia/Dhaka"
     ACTIVITY_LOG_CUTOFF_HOUR: int = 22
+    refresh_token_expire_days: int = 7
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
