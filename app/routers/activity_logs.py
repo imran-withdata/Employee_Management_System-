@@ -80,7 +80,9 @@ from app.services.activity_log_service import (
     list_my_logs,
     list_team_logs,
     submit_log,
+    get_log_for_user,
 )
+
 from app.services.organization_service import PermissionDenied
 
 
@@ -106,3 +108,26 @@ def get_team_activity_logs(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=str(exc) or "Permission denied",
         ) from exc
+
+
+
+# ..................GET /activity-logs/{log_id}............
+@router.get("/{log_id}",response_model=ActivityLogResponse,)
+
+def get_activity_log_by_id(
+    log_id: int,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+) -> ActivityLogResponse:
+    log = get_log_for_user(
+        db=db,
+        current_user=current_user,
+        log_id=log_id,
+    )
+    if log is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Activity log not found",
+        )
+
+    return log

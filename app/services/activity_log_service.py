@@ -85,13 +85,7 @@ from app.schemas.activity_log import ActivityLogCreate, ActivityLogResponse, Tea
 from app.services.organization_service import PermissionDenied
 
 
-def list_team_logs(
-    db: Session,
-    current_user: Employee,
-    log_date: date | None = None,
-    skip: int = 0,
-    limit: int = 20,
-) -> list[TeamLogItem]:
+def list_team_logs(db: Session,current_user: Employee,log_date: date | None = None,skip: int = 0,limit: int = 20,) -> list[TeamLogItem]:
     if current_user.role == "EMPLOYEE":
         raise PermissionDenied("Employees are not allowed to view team activity logs")
 
@@ -157,3 +151,20 @@ def list_team_logs(
             )
 
     return result
+
+
+# ..................GET /activity-logs/{log_id}............
+from app.permissions import can_view_log
+
+
+def get_log_for_user(db: Session,current_user: Employee,log_id: int,) -> ActivityLog | None:
+    log = db.query(ActivityLog).filter(ActivityLog.id == log_id).first()
+    if log is None:
+        return None
+
+    owner = db.query(Employee).filter(Employee.id == log.employee_id).first()
+
+    if not can_view_log(current_user=current_user, log=log, owner=owner):
+        return None
+
+    return log
