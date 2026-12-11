@@ -258,3 +258,72 @@ def change_manager(
     db.commit()
     db.refresh(employee)
     return employee
+
+# .................POST /employees/{id}/deactivate.......
+from datetime import datetime, timezone
+from app.models.refresh_token import RefreshToken
+
+class CannotDeactivateSelf(Exception):
+    pass
+
+
+class HasActiveReports(Exception):
+    pass
+
+
+def deactivate_employee(
+    db: Session,
+    actor: Employee,
+    employee_id: int,
+) -> Employee | None:
+    employee = (
+        db.query(Employee)
+        .filter(Employee.id == employee_id)
+        .first()
+    )
+    if employee is None:
+        return None
+
+    if employee.id == actor.id:
+        raise CannotDeactivateSelf("Cannot deactivate own account")
+
+    if not employee.is_active:
+        return employee
+
+    has_active_reports = (
+        db.query(Employee)
+        .filter(
+            Employee.manager_id == employee.id,
+            Employee.is_active.is_(True),
+        )
+        .first()
+        is not None
+    )
+    if has_active_reports:
+        raise HasActiveReports("Employee has active direct reports")
+
+    now_utc = datetime.now(timezone.utc)
+    employee.is_active = False
+
+    active_refresh_tokens = (
+        db.query(RefreshToken)
+        .filter(
+            RefreshToken.employee_id == employee.id,
+            RefreshToken.revoked_at.is_(None),
+        )
+        .all()
+    )
+    for token_row in active_refresh_tokens:
+        token_row.revoked_at = now_utc
+
+    log_event(
+        db=db,
+        actor_id=actor.id,
+        action="employee_deactivated",
+        target_id=employee.id,
+        details="deactivated by HR",
+    )
+
+    db.commit()
+    db.refresh(employee)
+    return employee

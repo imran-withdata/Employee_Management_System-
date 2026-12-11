@@ -13,6 +13,7 @@ from app.services.employee_service import (
     list_employees,
 )
 
+
 router = APIRouter(prefix="/employees", tags= ["Employees"])
 
 @router.post("",response_model=EmployeeResponse, status_code=status.HTTP_201_CREATED,)
@@ -153,3 +154,46 @@ def patch_employee_manager(employee_id: int,payload: ManagerAssign,db: Session =
         )
 
     return updated_employee
+
+# ..................POST "/{employee_id}/deactivate".......
+
+from app.services.employee_service import (
+    CannotDeactivateSelf,
+    HasActiveReports,
+    deactivate_employee,
+)
+
+@router.post(
+    "/{employee_id}/deactivate",
+    response_model=EmployeeResponse,
+    status_code=status.HTTP_200_OK,
+)
+def deactivate_employee_endpoint(
+    employee_id: int,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_hr),
+) -> Employee:
+    try:
+        employee = deactivate_employee(
+            db=db,
+            actor=current_user,
+            employee_id=employee_id,
+        )
+    except CannotDeactivateSelf as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Cannot deactivate your own account",
+        ) from exc
+    except HasActiveReports as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot deactivate employee with active direct reports",
+        ) from exc
+
+    if employee is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Employee not found",
+        )
+
+    return employee
