@@ -1,6 +1,6 @@
 # To use EmailStr, run { pip install email-validator }
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 class LoginRequest(BaseModel):
@@ -19,6 +19,13 @@ class RefreshRequest(BaseModel):
 
 class LogoutRequest(BaseModel):
     refresh_token: str | None = None
+
+# ..............POST /auth/password-reset/reques
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+class PasswordResetConfirm(BaseModel):
+    token: str = Field(..., min_length=1)
+    new_password: str = Field(..., min_length=8)
 
 """
 Verification

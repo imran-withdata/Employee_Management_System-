@@ -15,6 +15,11 @@ class Settings(BaseSettings):
     ACTIVITY_LOG_CUTOFF_HOUR: int = 22
     refresh_token_expire_days: int = 7
 
+
+# ..............POST /auth/password-reset/request..............
+    refresh_token_expire_days: int = 7
+    password_reset_expire_minutes: int = 30
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 # A global instance is created that can be imported throughout the entire project
