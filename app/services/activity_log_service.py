@@ -76,7 +76,7 @@ def list_my_logs(
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from sqlalchemy.orm import Session
+# from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models.activity_log import ActivityLog
@@ -168,3 +168,38 @@ def get_log_for_user(db: Session,current_user: Employee,log_id: int,) -> Activit
         return None
 
     return log
+
+
+# .....................GET /employees/{id}/activity......
+# from sqlalchemy.orm import Session
+
+from app.models import Employee
+from app.models.activity_log import ActivityLog 
+from app.permissions import can_view_employee
+
+def list_employee_logs(
+    db: Session,
+    current_user: Employee,
+    employee_id: int,
+    skip: int = 0,
+    limit: int = 100,
+) -> list[ActivityLog] | None:
+    employee = (
+        db.query(Employee)
+        .filter(Employee.id == employee_id)
+        .first()
+    )
+    if employee is None:
+        return None
+
+    if not can_view_employee(current_user, employee):
+        return None
+
+    return (
+        db.query(ActivityLog)
+        .filter(ActivityLog.employee_id == employee.id)
+        .order_by(ActivityLog.log_date.desc(), ActivityLog.id.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )

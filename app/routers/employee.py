@@ -14,6 +14,7 @@ from app.services.employee_service import (
 )
 
 
+
 router = APIRouter(prefix="/employees", tags= ["Employees"])
 
 @router.post("",response_model=EmployeeResponse, status_code=status.HTTP_201_CREATED,)
@@ -197,3 +198,40 @@ def deactivate_employee_endpoint(
         )
 
     return employee
+
+# ........................GET /employees/{id}/activity.............
+
+# from fastapi import APIRouter, Depends, HTTPException, Query, status
+# from sqlalchemy.orm import Session
+# from app.database import get_db
+# from app.dependencies import get_current_user  
+# from app.models import Employee
+from app.schemas.activity_log import ActivityLogResponse  
+from app.services.activity_log_service import list_employee_logs
+
+
+@router.get(
+    "/{employee_id}/activity",
+    response_model=list[ActivityLogResponse],
+    status_code=status.HTTP_200_OK,
+)
+def get_employee_activity_logs(
+    employee_id: int,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=100),
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+):
+    logs = list_employee_logs(
+        db=db,
+        current_user=current_user,
+        employee_id=employee_id,
+        skip=skip,
+        limit=limit,
+    )
+    if logs is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Employee not found",
+        )
+    return logs
