@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
@@ -6,11 +6,24 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.activity_log import ActivityLog
 from app.models.employee import Employee
-from app.schemas.activity_log import ActivityLogCreate
+from app.permissions import can_view_employee, can_view_log
+from app.schemas.activity_log import (
+    ActivityLogCreate,
+    ActivityLogResponse,
+    ReviewRequest,
+    TeamLogItem,
+)
+from app.services.audit_service import log_event
+from app.services.organization_service import PermissionDenied
 
 
 class LogCutoffPassed(Exception):
     pass
+
+
+class ReviewPermissionDenied(Exception):
+    pass
+
 
 # ...........For Activity log ..................
 def submit_log(
@@ -53,8 +66,8 @@ def submit_log(
     db.refresh(target_log)
     return target_log
 
-# .....................GET /activity-logs/mine..........
 
+# .....................GET /activity-logs/mine..........
 def list_my_logs(
     db: Session,
     current_user: Employee,
@@ -72,20 +85,13 @@ def list_my_logs(
 
 
 # .......................GET /activity-logs/team...........
-
-from datetime import date, datetime
-from zoneinfo import ZoneInfo
-
-# from sqlalchemy.orm import Session
-
-from app.config import settings
-from app.models.activity_log import ActivityLog
-from app.models.employee import Employee
-from app.schemas.activity_log import ActivityLogCreate, ActivityLogResponse, TeamLogItem
-from app.services.organization_service import PermissionDenied
-
-
-def list_team_logs(db: Session,current_user: Employee,log_date: date | None = None,skip: int = 0,limit: int = 20,) -> list[TeamLogItem]:
+def list_team_logs(
+    db: Session,
+    current_user: Employee,
+    log_date: date | None = None,
+    skip: int = 0,
+    limit: int = 20,
+) -> list[TeamLogItem]:
     if current_user.role == "EMPLOYEE":
         raise PermissionDenied("Employees are not allowed to view team activity logs")
 
@@ -154,10 +160,11 @@ def list_team_logs(db: Session,current_user: Employee,log_date: date | None = No
 
 
 # ..................GET /activity-logs/{log_id}............
-from app.permissions import can_view_log
-
-
-def get_log_for_user(db: Session,current_user: Employee,log_id: int,) -> ActivityLog | None:
+def get_log_for_user(
+    db: Session,
+    current_user: Employee,
+    log_id: int,
+) -> ActivityLog | None:
     log = db.query(ActivityLog).filter(ActivityLog.id == log_id).first()
     if log is None:
         return None
@@ -171,12 +178,6 @@ def get_log_for_user(db: Session,current_user: Employee,log_id: int,) -> Activit
 
 
 # .....................GET /employees/{id}/activity......
-# from sqlalchemy.orm import Session
-
-from app.models import Employee
-from app.models.activity_log import ActivityLog 
-from app.permissions import can_view_employee
-
 def list_employee_logs(
     db: Session,
     current_user: Employee,
@@ -203,3 +204,51 @@ def list_employee_logs(
         .limit(limit)
         .all()
     )
+
+
+# .........................PATCH /activity-logs/{id}/review.......
+def review_log(
+    db: Session,
+    actor: Employee,
+    log_id: int,
+    payload: ReviewRequest,
+) -> ActivityLog | None:
+    if actor.role != "MANAGER":
+        raise ReviewPermissionDenied("Only managers can review activity logs")
+
+    activity_log = (
+        db.query(ActivityLog)
+        .filter(ActivityLog.id == log_id)
+        .first()
+    )
+    if activity_log is None:
+        return None
+
+    owner = (
+        db.query(Employee)
+        .filter(Employee.id == activity_log.employee_id)
+        .first()
+    )
+    if owner is None:
+        return None
+
+    if owner.manager_id != actor.id:
+        return None
+
+    now_utc = datetime.now(timezone.utc)
+    activity_log.review_status = payload.review_status
+    activity_log.review_comment = payload.comment
+    activity_log.reviewed_by = actor.id
+    activity_log.reviewed_at = now_utc
+
+    log_event(
+        db=db,
+        actor_id=actor.id,
+        action="log_reviewed",
+        target_id=activity_log.id,
+        details=f"status={payload.review_status}",
+    )
+
+    db.commit()
+    db.refresh(activity_log)
+    return activity_log

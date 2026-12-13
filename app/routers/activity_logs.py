@@ -131,3 +131,45 @@ def get_activity_log_by_id(
         )
 
     return log
+
+# ...........................PATCH /activity-logs/{id}/review.......
+
+from app.schemas.activity_log import ActivityLogResponse, ReviewRequest
+from app.services.activity_log_service import (
+    ReviewPermissionDenied, 
+    review_log,
+)
+
+
+
+@router.patch(
+    "/{log_id}/review",
+    response_model=ActivityLogResponse,
+    status_code=status.HTTP_200_OK,
+)
+def review_activity_log(
+    log_id: int,
+    payload: ReviewRequest,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+):
+    try:
+        updated_log = review_log(
+            db=db,
+            actor=current_user,
+            log_id=log_id,
+            payload=payload,
+        )
+    except ReviewPermissionDenied as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not enough permissions",
+        ) from exc
+
+    if updated_log is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Activity log not found",
+        )
+
+    return updated_log

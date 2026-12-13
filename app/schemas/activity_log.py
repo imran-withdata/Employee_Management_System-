@@ -13,12 +13,15 @@ class ActivityLogResponse(BaseModel):
 
     id: int
     employee_id: int
-    log_date: date
+    log_date: datetime
     content: str
-    review_status: str
+    review_status: str | None = None
     review_comment: str | None = None
-    created_at: datetime
+    created_at: datetime | None = None
     updated_at: datetime
+    reviewed_at: datetime | None = None
+
+
 
 # .......................GET /activity-logs/team...........
 class TeamLogItem(BaseModel):
@@ -29,3 +32,9 @@ class TeamLogItem(BaseModel):
     log_date: date
     status: Literal["submitted", "missing"]
     log: ActivityLogResponse | None = None
+
+# .......................PATCH /activity-logs/{id}/review.........
+class ReviewRequest(BaseModel):
+    review_status: Literal["reviewed", "follow_up_needed"]
+    comment: str | None = Field(default=None, max_length=1000)
+
