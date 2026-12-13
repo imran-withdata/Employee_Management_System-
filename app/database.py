@@ -1,4 +1,4 @@
-# database.py এর কাজ একটাই: Python কোডকে MySQL এর সঙ্গে সংযুক্ত করা।
+# database.py এর কাজ একটাই: Python কোডকে MySQL/ PostgresSQL এর সঙ্গে সংযুক্ত করা।
 
 
 from sqlalchemy import create_engine
@@ -8,7 +8,8 @@ from app.config import settings
 # ১. Create SQLAlchemy engine From DATABASE_URL
 engine = create_engine(
     settings.database_url,
-    pool_pre_ping=True  
+    pool_pre_ping=True,
+    pool_recycle=300,  
     
     )
 
