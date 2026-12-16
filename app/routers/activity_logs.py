@@ -173,3 +173,41 @@ def review_activity_log(
         )
 
     return updated_log
+
+
+# ......................GET /activity-logs/completion..............
+
+from app.schemas.activity_log import CompletionSummary
+from app.services.activity_log_service import (
+    FutureDate,
+    PermissionDenied,
+    get_completion,
+)
+
+
+@router.get(
+    "/completion",
+    response_model=CompletionSummary,
+    status_code=status.HTTP_200_OK,
+)
+def get_activity_completion(
+    log_date: date | None = Query(default=None),
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+):
+    try:
+        return get_completion(
+            db=db,
+            current_user=current_user,
+            log_date=log_date,
+        )
+    except PermissionDenied as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not enough permissions",
+        ) from exc
+    except FutureDate as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc) or "Future dates are not allowed",
+        ) from exc

@@ -38,3 +38,23 @@ class ReviewRequest(BaseModel):
     review_status: Literal["reviewed", "follow_up_needed"]
     comment: str | None = Field(default=None, max_length=1000)
 
+
+
+# ......................GET /activity-logs/completion..............
+class DepartmentCompletion(BaseModel):
+    department_id: int | None = None
+    department_name: str | None = None
+    total: int
+    submitted: int
+    missing: int
+    completion_percent: float
+
+
+class CompletionSummary(BaseModel):
+    log_date: date
+    total: int
+    submitted: int
+    missing: int
+    completion_percent: float
+    by_department: list[DepartmentCompletion]
+

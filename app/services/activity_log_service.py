@@ -252,3 +252,127 @@ def review_log(
     db.commit()
     db.refresh(activity_log)
     return activity_log
+
+
+
+
+# ......................GET /activity-logs/completion..............
+from app.models.department import Department 
+from app.schemas.activity_log import CompletionSummary, DepartmentCompletion
+
+
+class FutureDate(Exception):
+    pass
+
+
+def today_local() -> date:
+    tz_name = getattr(settings, "APP_TIMEZONE", None) or getattr(settings, "app_timezone", "Asia/Dhaka")
+    return datetime.now(ZoneInfo(tz_name)).date()
+
+
+def get_completion(
+    db: Session,
+    current_user: Employee,
+    log_date: date | None = None,
+) -> CompletionSummary:
+    if current_user.role == "EMPLOYEE":
+        raise PermissionDenied("Employees are not allowed to view activity completion")
+
+    today = today_local()
+    target_date = log_date if log_date is not None else today
+
+    if target_date > today:
+        raise FutureDate("Cannot calculate completion for a future date")
+
+    emp_query = db.query(Employee).filter(Employee.is_active.is_(True))
+    if current_user.role == "HR_ADMIN":
+        pass
+    elif current_user.role == "MANAGER":
+        emp_query = emp_query.filter(Employee.manager_id == current_user.id)
+    else:
+        raise PermissionDenied("Insufficient permissions to view activity completion")
+
+    employees = emp_query.order_by(Employee.id.asc()).all()
+
+    if not employees:
+        return CompletionSummary(
+            log_date=target_date,
+            total=0,
+            submitted=0,
+            missing=0,
+            completion_percent=0.0,
+            by_department=[],
+        )
+
+    employee_ids = [emp.id for emp in employees]
+
+    submitted_rows = (
+        db.query(ActivityLog.employee_id)
+        .filter(
+            ActivityLog.employee_id.in_(employee_ids),
+            ActivityLog.log_date == target_date,
+        )
+        .distinct()
+        .all()
+    )
+    submitted_ids: set[int] = {row[0] for row in submitted_rows}
+
+    departments = db.query(Department).all()
+    dept_name_by_id: dict[int, str] = {dept.id: dept.name for dept in departments}
+
+    grouped_counts: dict[int | None, dict[str, int]] = {}
+    for emp in employees:
+        dept_key = emp.department_id
+        if dept_key not in grouped_counts:
+            grouped_counts[dept_key] = {"total": 0, "submitted": 0}
+        grouped_counts[dept_key]["total"] += 1
+        if emp.id in submitted_ids:
+            grouped_counts[dept_key]["submitted"] += 1
+
+    by_department: list[DepartmentCompletion] = []
+    overall_total = 0
+    overall_submitted = 0
+
+    for dept_key, counts in grouped_counts.items():
+        emp_total = counts["total"]
+        emp_submitted = counts["submitted"]
+        emp_missing = emp_total - emp_submitted
+        emp_percent = (
+            round((emp_submitted / emp_total) * 100, 1) if emp_total > 0 else 0.0
+        )
+
+        overall_total += emp_total
+        overall_submitted += emp_submitted
+
+        dept_name = (
+            dept_name_by_id.get(dept_key)
+            if dept_key is not None
+            else None
+        )
+
+        by_department.append(
+            DepartmentCompletion(
+                department_id=dept_key,
+                department_name=dept_name,
+                total=emp_total,
+                submitted=emp_submitted,
+                missing=emp_missing,
+                completion_percent=emp_percent,
+            )
+        )
+
+    overall_missing = overall_total - overall_submitted
+    overall_percent = (
+        round((overall_submitted / overall_total) * 100, 1)
+        if overall_total > 0
+        else 0.0
+    )
+
+    return CompletionSummary(
+        log_date=target_date,
+        total=overall_total,
+        submitted=overall_submitted,
+        missing=overall_missing,
+        completion_percent=overall_percent,
+        by_department=by_department,
+    )
