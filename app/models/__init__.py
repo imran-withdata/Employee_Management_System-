@@ -10,7 +10,9 @@ from app.models.activity_log import ActivityLog
 from app.models.refresh_token import RefreshToken  
 
 from app.models.password_reset_token import PasswordResetToken  # noqa: F401
-__all__ = ["Department", "Employee", "RevokedToken", "AuditEvent","ActivityLog","RefreshToken", "PasswordResetToken"]
+
+from app.models.notification import Notification  # noqa: F401
+__all__ = ["Department", "Employee", "RevokedToken", "AuditEvent","ActivityLog","RefreshToken", "PasswordResetToken", "Notification"]
 
 """
 # Check command

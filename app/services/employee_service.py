@@ -178,6 +178,9 @@ from app.models import Employee
 from app.services.audit_service import log_event
 
 
+
+from app.services.notification_service import create_notification # ADD GET /notifications in change manager function
+
 class InvalidManagerAssignment(Exception):
     pass
 
@@ -253,6 +256,21 @@ def change_manager(
         action="manager_changed",
         target_id=employee.id,
         details=f"from {old_manager_id} to {new_manager.id}",
+    )
+
+# ................add notification.............{GET /notifications}
+    create_notification(
+        db=db,
+        employee_id=employee.id,
+        type="manager_changed",
+        message=f"Your reporting manager has been updated to {new_manager.full_name}.",
+    )
+
+    create_notification(
+        db=db,
+        employee_id=new_manager.id,
+        type="manager_changed",
+        message=f"{employee.full_name} has been assigned to you as a direct report.",
     )
 
     db.commit()

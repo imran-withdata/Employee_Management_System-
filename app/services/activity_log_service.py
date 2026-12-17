@@ -207,6 +207,7 @@ def list_employee_logs(
 
 
 # .........................PATCH /activity-logs/{id}/review.......
+from app.services.notification_service import create_notification # ADD GET /notifications in review_log
 def review_log(
     db: Session,
     actor: Employee,
@@ -248,10 +249,23 @@ def review_log(
         target_id=activity_log.id,
         details=f"status={payload.review_status}",
     )
+# ................Add GET /notifications {review_log}
+    if payload.review_status == "follow_up_needed":
+        review_message = f"Follow-up needed on your activity log for {activity_log.log_date}."
+    else:
+        review_message = f"Your activity log for {activity_log.log_date} has been reviewed."
+
+    create_notification(
+        db=db,
+        employee_id=activity_log.employee_id,
+        type="log_reviewed",
+        message=review_message,
+    )
 
     db.commit()
     db.refresh(activity_log)
     return activity_log
+
 
 
 
