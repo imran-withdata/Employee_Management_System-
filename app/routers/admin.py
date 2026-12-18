@@ -1,13 +1,20 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, status, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.dependencies import get_current_hr
+from app.dependencies import get_current_hr, get_db
+from app.schemas.email_settings import EmailSettingsResponse, EmailSettingsUpdate
 from app.models.employee import Employee
 from app.schemas.audit import AuditEventResponse
 from app.services.audit_service import list_audit_events
+
+from app.services.email_settings_service import (
+    InvalidSettings,
+    get_settings,
+    update_settings,
+)
 
 router = APIRouter(
     prefix="/admin",
@@ -41,3 +48,28 @@ def get_audit_events(
         date_from=date_from,
         date_to=date_to,
     )
+
+
+
+# ..................GET /admin/email-settings..........
+@router.get("/email-settings", response_model=EmailSettingsResponse)
+def read_email_settings(
+    db: Session = Depends(get_db),
+    current_hr: Employee = Depends(get_current_hr),
+):
+    return get_settings(db)
+
+# ....................PATCH /admin/email-settings.........
+@router.patch("/email-settings", response_model=EmailSettingsResponse)
+def patch_email_settings(
+    payload: EmailSettingsUpdate,
+    db: Session = Depends(get_db),
+    current_hr: Employee = Depends(get_current_hr),
+):
+    try:
+        return update_settings(db=db, actor=current_hr, payload=payload)
+    except InvalidSettings as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Invalid email settings",
+        ) from exc
