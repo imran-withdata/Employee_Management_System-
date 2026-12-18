@@ -41,6 +41,10 @@ app.include_router(activity_logs.router, prefix="/api/v1")
 # .........................connect routers/notification.py
 from app.routers import notifications
 app.include_router(notifications.router, prefix="/api/v1")
+
+# ............................connect routers/admin.py............
+from app.routers import admin
+app.include_router(admin.router, prefix="/api/v1")
 """
 Verification
 uvicorn app.main:app --reload
