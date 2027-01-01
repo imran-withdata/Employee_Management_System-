@@ -16,3 +16,22 @@ class DigestPreviewItem(BaseModel):
     body: str
     submitted_count: int
     missing_count: int
+
+
+# ...............POST /admin/digests/run............
+
+class DigestRunItem(BaseModel):
+    manager_id: int
+    status: str
+    attempts: int
+
+
+class DigestRunResponse(BaseModel):
+    log_date: date
+    total_managers: int
+    sent: int
+    failed: int
+    already_sent: int
+    in_progress: int
+    gave_up: int
+    items: list[DigestRunItem]

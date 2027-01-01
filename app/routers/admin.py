@@ -96,3 +96,29 @@ def preview_admin_digests(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="log_date cannot be in the future",
         ) from exc
+
+
+# ......................POST /admin/digests/run.............
+from app.schemas.digest import DigestRunResponse
+from app.services.digest_service import DigestsDisabled, run_digests
+
+
+@router.post("/digests/run", response_model=DigestRunResponse)
+def run_admin_digests(
+    payload: DigestRequest | None = None,
+    db: Session = Depends(get_db),
+    current_hr: Employee = Depends(get_current_hr),
+):
+    target_date = payload.log_date if payload is not None else None
+    try:
+        return run_digests(db=db, actor=current_hr, log_date=target_date)
+    except FutureDate as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="log_date cannot be in the future",
+        ) from exc
+    except DigestsDisabled as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email digests are disabled",
+        ) from exc
