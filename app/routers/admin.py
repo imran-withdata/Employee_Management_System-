@@ -73,3 +73,26 @@ def patch_email_settings(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Invalid email settings",
         ) from exc
+
+
+
+
+# .........................POST /api/v1/admin/digests/preview.........
+from app.schemas.digest import DigestPreviewItem, DigestRequest
+from app.services.digest_service import FutureDate, preview_digests
+
+
+@router.post("/digests/preview", response_model=list[DigestPreviewItem])
+def preview_admin_digests(
+    payload: DigestRequest | None = None,
+    db: Session = Depends(get_db),
+    current_hr: Employee = Depends(get_current_hr),
+):
+    target_date = payload.log_date if payload is not None else None
+    try:
+        return preview_digests(db=db, log_date=target_date)
+    except FutureDate as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="log_date cannot be in the future",
+        ) from exc

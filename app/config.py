@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 7
     password_reset_expire_minutes: int = 30
 
+# .............POST /api/v1/admin/digests/preview............
+    digest_max_attempts: int = 3
+    mail_sink_dir: str = "mail_sink"
+    mail_sink_force_fail: bool = False
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 # A global instance is created that can be imported throughout the entire project
