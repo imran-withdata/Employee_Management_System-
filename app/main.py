@@ -46,8 +46,8 @@ app.include_router(notifications.router, prefix="/api/v1")
 from app.routers import admin
 app.include_router(admin.router, prefix="/api/v1")
 
-# ................POST /admin/digests/preview......
 
+# app.include_router(admin.router, prefix="/api/v1")
 """
 Verification
 uvicorn app.main:app --reload

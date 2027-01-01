@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.activity_log import ActivityLog  # আপনার প্রজেক্টের লগ মডেল পাথ
 from app.models.digest_job import DigestJob
-from app.models.employee import Employee, Role  # Role/Employee পাথ মিলিয়ে নিন
+from app.models.employee import Employee  # Role/Employee পাথ মিলিয়ে নিন
 from app.schemas.digest import (
     DigestPreviewItem,
     DigestRunItem,
@@ -16,7 +16,11 @@ from app.services.audit_service import log_event
 from app.services.email_settings_service import get_settings as get_email_settings
 from app.services.mail_sink import MailDeliveryError, send_email
 from app.services.notification_service import create_notification  # আপনার পাথ অনুযায়ী
-from app.utils.time import today_local  # আপনার প্রজেক্টের today_local পাথ
+
+from zoneinfo import ZoneInfo
+def today_local() -> date:
+    tz_name = getattr(settings, "timezone", None) or "Asia/Dhaka"
+    return datetime.now(ZoneInfo(tz_name)).date()
 
 
 class FutureDate(Exception):
@@ -47,7 +51,7 @@ def find_eligible_managers(db: Session) -> list[Employee]:
         db.query(Employee)
         .filter(
             Employee.id.in_(manager_ids),
-            Employee.role == Role.MANAGER,
+            Employee.role == "MANAGER",
             Employee.is_active.is_(True),
         )
         .order_by(Employee.id.asc())
